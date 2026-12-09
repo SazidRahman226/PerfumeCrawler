@@ -1,0 +1,41 @@
+# Local production-like stack:  docker compose up --build   ->  http://localhost:8080
+services:
+  mongo:
+    image: mongo:7
+    restart: unless-stopped
+    volumes:
+      - mongo-data:/data/db
+    healthcheck:
+      test: ["CMD", "mongosh", "--quiet", "--eval", "db.adminCommand('ping').ok"]
+      interval: 10s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    restart: unless-stopped
+    environment:
+      PORT: "7860"
+      MONGODB_URI: mongodb://mongo:27017/perfumecrawler
+      CORS_ORIGIN: "*"
+    ports:
+      - "7860:7860"
+    depends_on:
+      mongo:
+        condition: service_healthy
+
+  frontend:
+    build:
+      context: ./frontend
+      args:
+        VITE_API_URL: ""   # same-origin; nginx proxies /api to the backend
+    restart: unless-stopped
+    environment:
+      BACKEND_URL: http://backend:7860
+    ports:
+      - "8080:80"
+    depends_on:
+      - backend
+
+volumes:
+  mongo-data:

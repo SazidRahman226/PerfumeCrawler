@@ -1,0 +1,21 @@
+server {
+  listen 80;
+  root /usr/share/nginx/html;
+  index index.html;
+
+  # Same-origin proxy to the API so the browser needs no CORS when testing locally.
+  location /api/ {
+    proxy_pass ${BACKEND_URL};
+    proxy_read_timeout 120s;
+    proxy_set_header Host $host;
+  }
+
+  location /assets/ {
+    expires 1y;
+    add_header Cache-Control "public, immutable";
+  }
+
+  location / {
+    try_files $uri /index.html;
+  }
+}
