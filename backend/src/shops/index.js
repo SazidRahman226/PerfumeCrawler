@@ -60,11 +60,12 @@ export async function detect(base) {
   return new Shop(base);
 }
 
-/** Search a single shop. Never throws; errors are reported in the result. */
-export async function searchShop(base, query) {
+/** Search a single shop. Never throws; errors are reported in the result.
+ * `fresh` skips the cached result (price tracking needs live prices). */
+export async function searchShop(base, query, { fresh = false } = {}) {
   query = query.trim();
   const key = `search:${base}:${query.toLowerCase()}`;
-  const cached = await cacheGet(key);
+  const cached = fresh ? null : await cacheGet(key);
   if (cached) return cached;
 
   const out = { shop: shopName(base), site: base, query, platform: null, results: [], error: null };

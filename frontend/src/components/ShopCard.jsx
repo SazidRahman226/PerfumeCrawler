@@ -1,7 +1,7 @@
 import ProductItem from "./ProductItem.jsx";
 import StockBadge from "./StockBadge.jsx";
 
-export default function ShopCard({ shop, data, inStockOnly }) {
+export default function ShopCard({ shop, data, inStockOnly, query }) {
   const results = data?.results ?? [];
   const shown = inStockOnly ? results.filter((p) => p.available) : results;
   const inStock = results.filter((p) => p.available).length;
@@ -29,7 +29,7 @@ export default function ShopCard({ shop, data, inStockOnly }) {
       {data && !data.error && !shown.length && (
         <div className="empty"><StockBadge ok={false} /> {results.length ? "Nothing in stock here." : "Not found at this shop."}</div>
       )}
-      {shown.map((p) => <ProductItem key={p.url} p={p} />)}
+      {shown.map((p) => <ProductItem key={p.url} p={p} site={shop.site} query={query} />)}
     </section>
   );
 }

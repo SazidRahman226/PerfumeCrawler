@@ -1,10 +1,18 @@
 import { useEffect, useRef, useState } from "react";
 import { fetchShops, searchShop } from "./api.js";
 import ShopCard from "./components/ShopCard.jsx";
+import Tracked from "./components/Tracked.jsx";
+import { TrackingProvider, useTracking } from "./tracking.jsx";
 
 const EXAMPLES = ["Lattafa Khamrah", "Hawas Ice", "Bleu de Chanel", "Club de Nuit Intense"];
 
 export default function App() {
+  return <TrackingProvider><Finder /></TrackingProvider>;
+}
+
+function Finder() {
+  const tracking = useTracking();
+  const [view, setView] = useState("search"); // "search" | "tracked"
   const [shops, setShops] = useState([]);
   const [shopsError, setShopsError] = useState(null);
   const [query, setQuery] = useState("");
@@ -43,9 +51,16 @@ export default function App() {
     <>
       <header className="hero">
         <div className="wrap">
+          <nav className="tabs" aria-label="Views">
+            <button type="button" className={view === "search" ? "on" : ""} onClick={() => setView("search")}>Search</button>
+            <button type="button" className={view === "tracked" ? "on" : ""} onClick={() => setView("tracked")}>
+              Tracked{tracking.items.length > 0 && ` (${tracking.items.length})`}
+            </button>
+          </nav>
           <p className="eyebrow">Perfume Finder</p>
           <h1>Find your fragrance, at the best shop.</h1>
           <p className="lead">Search every listed shop at once: price, sizes and availability, live.</p>
+          {view === "search" && <>
           <form onSubmit={(e) => { e.preventDefault(); search(query); }} role="search">
             <input
               type="search" value={query} onChange={(e) => setQuery(e.target.value)}
@@ -61,10 +76,12 @@ export default function App() {
                 onClick={() => { setQuery(ex); search(ex); }}>{ex}</button>
             ))}
           </div>
+          </>}
         </div>
       </header>
 
       <main className="wrap">
+        {view === "tracked" ? <Tracked /> : <>
         {shopsError && <div className="empty err">Couldn’t reach the server ({shopsError}). Is the backend running?</div>}
         {!submitted && shops.length > 0 && (
           <div className="shoplist">
@@ -90,8 +107,9 @@ export default function App() {
         {searching && <div className="progress" aria-hidden="true"><span style={{ width: `${(finished.length / data.length) * 100}%` }} /></div>}
 
         <div className="results">
-          {submitted && shops.map((s, i) => <ShopCard key={s.site} shop={s} data={data[i]} inStockOnly={inStockOnly} />)}
+          {submitted && shops.map((s, i) => <ShopCard key={s.site} shop={s} data={data[i]} inStockOnly={inStockOnly} query={submitted} />)}
         </div>
+        </>}
       </main>
       <footer className="wrap foot">Prices and stock are read live from each shop and cached for a few minutes.</footer>
     </>

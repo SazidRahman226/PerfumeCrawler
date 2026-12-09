@@ -1,6 +1,7 @@
 import mongoose from "mongoose";
 import { createApp } from "./app.js";
 import { LINKS_FILE, syncShops } from "./shopList.js";
+import { startTracker } from "./tracker.js";
 
 const PORT = Number(process.env.PORT ?? 7860);
 
@@ -22,7 +23,8 @@ await connectDb();
 const shops = await syncShops();
 console.log(`Shops loaded from ${LINKS_FILE}: ${shops.join(", ") || "none"}`);
 
+const stopTracker = mongoose.connection.readyState === 1 ? startTracker() : null;
 const server = createApp().listen(PORT, "0.0.0.0", () => console.log(`API listening on :${PORT}`));
 for (const sig of ["SIGINT", "SIGTERM"]) {
-  process.on(sig, () => server.close(() => mongoose.disconnect().finally(() => process.exit(0))));
+  process.on(sig, () => { stopTracker?.(); server.close(() => mongoose.disconnect().finally(() => process.exit(0))); });
 }

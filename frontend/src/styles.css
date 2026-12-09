@@ -97,3 +97,24 @@ tr.na td { color: var(--muted); }
 @keyframes shimmer { to { background-position: -200% 0; } }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
 .foot { color: var(--muted); font-size: .8rem; padding-top: 32px; padding-bottom: 40px; }
+
+/* Price tracking */
+.tabs { display: flex; gap: 6px; margin-bottom: 18px; }
+.tabs button { font: inherit; padding: 5px 16px; border-radius: 999px; border: 1px solid rgb(255 255 255 / .35);
+  background: transparent; color: #fff; cursor: pointer; }
+.tabs button.on { background: #fff; color: #3b2314; font-weight: 600; }
+.track { display: inline-block; margin: 2px 0 4px; }
+.trackbtn { font: inherit; font-size: .8rem; padding: 2px 12px; border-radius: 999px; cursor: pointer;
+  border: 1px solid var(--accent); background: transparent; color: var(--accent); }
+.trackbtn:hover:not(:disabled) { background: var(--accent); color: var(--accent-ink); }
+.trackbtn.on { background: var(--ok-bg); border-color: var(--ok); color: var(--ok); }
+.linkbtn { font: inherit; font-size: .85rem; padding: 0; border: 0; background: none; color: var(--accent); cursor: pointer; text-decoration: underline; }
+.linkbtn.danger { color: var(--bad); }
+.linkbtn:disabled { opacity: .5; cursor: default; }
+.tracked .sizes { font-size: .85rem; margin-top: 2px; }
+.tracked .actions { margin-top: 6px; gap: 14px; }
+.drop { margin-top: 6px; padding: 4px 10px; border-radius: 8px; background: var(--ok-bg); color: var(--ok); font-weight: 600; font-size: .9rem; }
+.drop .muted { font-weight: 400; }
+.badge.ok { background: var(--ok-bg); color: var(--ok); }
+.badge.bad { background: var(--bad-bg); color: var(--bad); }
+.empty.small { padding: 6px 10px; margin-top: 6px; font-size: .85rem; }

@@ -12,6 +12,7 @@ sizes and availability (or "Unavailable"). Features must stay the same unless as
   - `test/` `node --test` suites; shop adapters are tested against fake local servers.
 - `frontend/` React 18 + Vite, plain CSS (`src/styles.css`). API base comes from `VITE_API_URL`; empty means same-origin `/api`.
 - `docker-compose.yml` local production-like stack: mongo, backend, frontend (nginx on :8080 proxying `/api`).
+- Price tracking: `backend/src/tracker.js` re-checks products saved in the `tracked` collection (model in `models.js`) every `TRACK_INTERVAL_MIN` min with `searchShop(..., { fresh: true })`, finds the product by URL, and sends Telegram alerts (`lib/telegram.js`) on a drop. Drops are judged per size and only for sizes in stock (`findDrops`, tested in `test/tracker.test.js`). Routes: `/api/tracked`. Single-user, no auth; needs MongoDB. UI: `Tracked.jsx`, `TrackButton.jsx`, `tracking.jsx`.
 - `docs/requirements.md` the original requirements.
 
 ## Commands

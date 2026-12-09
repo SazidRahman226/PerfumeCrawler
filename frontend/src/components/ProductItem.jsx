@@ -1,7 +1,8 @@
 import { money } from "../format.js";
 import StockBadge from "./StockBadge.jsx";
+import TrackButton from "./TrackButton.jsx";
 
-export default function ProductItem({ p }) {
+export default function ProductItem({ p, site, query }) {
   const inStock = p.variants.filter((v) => v.available).length;
   const discount = p.regular_price && p.price ? Math.round((1 - p.price / p.regular_price) * 100) : 0;
   return (
@@ -9,6 +10,7 @@ export default function ProductItem({ p }) {
       {p.image ? <img src={p.image} alt="" loading="lazy" /> : <div className="noimg" aria-hidden="true" />}
       <div className="product-body">
         <a className="name" href={p.url} target="_blank" rel="noopener noreferrer">{p.name}</a>
+        <TrackButton site={site} query={query} product={p} />
         {p.variants.length ? (
           <>
             <div className="meta">
