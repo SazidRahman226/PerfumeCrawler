@@ -17,6 +17,14 @@ docker compose up --build
 
 Open http://localhost:8080. The API is also on http://localhost:7860/api/health.
 
+### Shops that only work over IPv6
+
+Some shops (fragwavebd.com at the time of writing) answer only on IPv6. Docker doesn't give containers
+IPv6 by default, so such a shop shows `ETIMEDOUT` / `ENETUNREACH`. The compose network enables IPv6, but
+Docker itself must too: in Docker Desktop go to Settings > Docker Engine and add
+`"ipv6": true, "fixed-cidr-v6": "fd00::/80"`, then restart. If outbound IPv6 still fails (common with the
+WSL2 backend on Windows), run the backend on the host instead (below) and keep Mongo/frontend in Docker.
+
 ## Run without Docker
 
 ```bash

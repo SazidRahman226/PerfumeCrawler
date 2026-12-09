@@ -1,4 +1,8 @@
 # Local production-like stack:  docker compose up --build   ->  http://localhost:8080
+#
+# The network at the bottom has IPv6 enabled because some shops (e.g. fragwavebd.com) are only
+# reachable over IPv6. Docker Desktop also needs "ipv6": true and "fixed-cidr-v6": "fd00::/80"
+# in Settings > Docker Engine; if outbound IPv6 still fails, run the backend on the host instead.
 services:
   mongo:
     image: mongo:7
@@ -36,6 +40,14 @@ services:
       - "8080:80"
     depends_on:
       - backend
+
+networks:
+  default:
+    enable_ipv6: true
+    ipam:
+      config:
+        - subnet: 172.28.0.0/16
+        - subnet: fd00:dead:beef::/48
 
 volumes:
   mongo-data:
