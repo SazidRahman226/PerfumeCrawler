@@ -1,6 +1,10 @@
 import http from "node:http";
 import https from "node:https";
+import net from "node:net";
 import zlib from "node:zlib";
+
+// Dual-stack hosts: give each address more than the 250ms default before trying the next one.
+net.setDefaultAutoSelectFamilyAttemptTimeout?.(2000);
 
 export const TIMEOUT_MS = 25_000;
 // Same plain client identity the original Python version sent. Node's built-in fetch adds
@@ -25,14 +29,14 @@ export class HttpError extends Error {
   }
 }
 
-function request(url, headers, redirects = 5) {
+function request(url, headers, redirects = 5, family = 0) {
   return new Promise((resolve, reject) => {
     const lib = url.protocol === "https:" ? https : http;
-    const req = lib.get(url, { headers, agent: agents[url.protocol], timeout: TIMEOUT_MS }, (res) => {
+    const req = lib.get(url, { headers, agent: agents[url.protocol], timeout: TIMEOUT_MS, ...(family && { family }) }, (res) => {
       const { statusCode: status, headers: h } = res;
       if (status >= 300 && status < 400 && h.location && redirects > 0) {
         res.resume();
-        return resolve(request(new URL(h.location, url), headers, redirects - 1));
+        return resolve(request(new URL(h.location, url), headers, redirects - 1, family));
       }
       const enc = String(h["content-encoding"] ?? "").toLowerCase();
       const decoder = enc === "gzip" ? zlib.createGunzip() : enc === "deflate" ? zlib.createInflate()
@@ -53,11 +57,29 @@ function request(url, headers, redirects = 5) {
   });
 }
 
+const NETWORK_FAIL = new Set(["ETIMEDOUT", "ENETUNREACH", "EHOSTUNREACH", "EAI_AGAIN", "ECONNREFUSED"]);
+
+/** Try the system's address order first; if the network is unreachable (e.g. Docker without
+ * working IPv6, or no IPv4 route), retry once pinned to IPv4 and then IPv6. */
+async function requestWithFallback(url, headers) {
+  let first;
+  for (const family of [0, 4, 6]) {
+    try {
+      return await request(url, headers, 5, family);
+    } catch (e) {
+      first ??= e;
+      const codes = [e.code, ...(e.errors ?? []).map((x) => x.code)];
+      if (!codes.some((c) => NETWORK_FAIL.has(c))) throw e;
+    }
+  }
+  throw first;
+}
+
 /** GET with timeout. Returns a fetch Response (never throws on non-2xx). */
 export function get(url, { params, headers } = {}) {
   const u = new URL(url);
   for (const [k, v] of Object.entries(params ?? {})) u.searchParams.set(k, String(v));
-  return request(u, { ...BASE_HEADERS, ...headers });
+  return requestWithFallback(u, { ...BASE_HEADERS, ...headers });
 }
 
 /** GET + raise on non-2xx. */

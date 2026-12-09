@@ -45,7 +45,7 @@ export async function detect(base) {
       const low = html.toLowerCase();
       if (html.includes("__next_f") && low.includes("softs.ai")) Shop = SoftsShop;
       else if (low.includes("cdn.shopify.com") || low.includes("shopify.theme")) Shop = ShopifyShop;
-    } catch (e) { reason = e.cause?.code ?? e.code ?? e.message; }
+    } catch (e) { reason = e.code ?? e.errors?.map((x) => x.code).join("/") ?? e.message; }
   }
   if (!Shop) {
     const hint = (await fingerprint(home).catch(() => "homepage could not be loaded")) + (reason ? `: ${reason}` : "");
