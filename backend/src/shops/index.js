@@ -33,7 +33,7 @@ export async function detect(base) {
   const known = await cacheGet(key);
   if (known && byKind(known)) return new (byKind(known))(base);
 
-  let Shop = null, home = null, reason = null;
+  let Shop = null, home = null;
   try {
     const r = await get(`${base}/wp-json/wc/store/v1/products`, { params: { per_page: 1 } });
     if (r.ok && Array.isArray(await r.json())) Shop = WooCommerceShop;
@@ -45,10 +45,14 @@ export async function detect(base) {
       const low = html.toLowerCase();
       if (html.includes("__next_f") && low.includes("softs.ai")) Shop = SoftsShop;
       else if (low.includes("cdn.shopify.com") || low.includes("shopify.theme")) Shop = ShopifyShop;
-    } catch (e) { reason = e.code ?? e.errors?.map((x) => x.code).join("/") ?? e.message; }
+    } catch (e) {
+      // Couldn't load the homepage at all: that's a connectivity problem, not an unknown platform.
+      console.log(`[detect] cannot reach ${base}: ${e.code ?? e.errors?.map((x) => x.code).join("/") ?? e.message}`);
+      throw e;
+    }
   }
   if (!Shop) {
-    const hint = (await fingerprint(home).catch(() => "homepage could not be loaded")) + (reason ? `: ${reason}` : "");
+    const hint = await fingerprint(home).catch(() => "homepage could not be loaded");
     console.log(`[detect] unsupported shop ${base}: ${hint}`);
     throw new Error(`Unsupported shop platform (${hint})`);
   }
@@ -79,7 +83,10 @@ export async function searchShop(base, query) {
   } catch (e) {
     if (e instanceof HttpError) out.error = `Shop returned HTTP ${e.status}`;
     else if (e.name === "TimeoutError" || e.name === "AbortError") out.error = "Could not reach shop (timeout)";
-    else if (e.code || e instanceof TypeError) out.error = `Could not reach shop (${e.cause?.code ?? e.code ?? e.message})`;
+    else if (e.code || e.errors || e instanceof TypeError) {
+      const code = e.cause?.code ?? e.code ?? e.errors?.map((x) => x.code).join("/") ?? e.message;
+      out.error = `Could not reach shop (${code})`;
+    }
     else out.error = e.name === "Error" ? e.message : `${e.name}: ${e.message}`;
   }
   out.seconds = Math.round((Date.now() - started) / 100) / 10;
